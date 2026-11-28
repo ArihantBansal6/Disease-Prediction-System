@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MedSense AI — Disease Prediction</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+/* ── RESET & BASE ─────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080c14;
+  --surface:#0d1421;
+  --surface2:#121b2e;
+  --surface3:#1a2540;
+  --border:#1e2d47;
+  --border2:#243352;
+  --accent:#00d4ff;
+  --accent2:#0099cc;
+  --accent3:#00ffaa;
+  --warn:#ff6b35;
+  --text:#e8f0fe;
+  --text2:#8ba3c7;
+  --text3:#4d6a94;
+  --card-glow:0 0 40px rgba(0,212,255,0.06);
+  --font-display:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'DM Mono',monospace;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── BACKGROUND ───────────────────────────────────────────── */
+.bg-grid{
+  position:fixed;inset:0;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);
+  background-size:60px 60px;
+  pointer-events:none;
+}
+.bg-glow{
+  position:fixed;top:-20%;left:50%;transform:translateX(-50%);
+  width:800px;height:400px;
+  background:radial-gradient(ellipse,rgba(0,212,255,0.08) 0%,transparent 70%);
+  z-index:0;pointer-events:none;
+}
+.bg-glow2{
+  position:fixed;bottom:-10%;right:-10%;
+  width:500px;height:500px;
+  background:radial-gradient(ellipse,rgba(0,255,170,0.05) 0%,transparent 70%);
+  z-index:0;pointer-events:none;
+}
+
+/* ── LAYOUT ───────────────────────────────────────────────── */
+.app{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 24px 60px}
+
+/* ── HEADER ───────────────────────────────────────────────── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:28px 0 20px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:40px;
+}
+.logo{display:flex;align-items:center;gap:14px}
+.logo-icon{
+  width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent3));
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;box-shadow:0 0 20px rgba(0,212,255,0.3);
+}
+.logo-text{font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-0.5px}
+.logo-text span{color:var(--accent)}
+.header-badge{
+  font-family:var(--font-mono);font-size:11px;color:var(--accent);
+  border:1px solid rgba(0,212,255,0.3);border-radius:20px;
+  padding:5px 14px;background:rgba(0,212,255,0.05);
+  letter-spacing:1px;
+}
+
+/* ── STATS ROW ────────────────────────────────────────────── */
+.stats-row{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:16px;
+  margin-bottom:36px;
+}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:16px;padding:20px 24px;
+  position:relative;overflow:hidden;
+  transition:border-color .3s,transform .2s;
+}
+.stat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.stat-card:hover::before{opacity:1}
+.stat-label{font-family:var(--font-mono);font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.stat-value{font-family:var(--font-display);font-size:32px;font-weight:800;color:var(--accent);line-height:1}
+.stat-sub{font-size:12px;color:var(--text2);margin-top:6px}
+
+/* ── MAIN GRID ────────────────────────────────────────────── */
+.main-grid{display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:start}
+
+/* ── PANELS ───────────────────────────────────────────────── */
+.panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;overflow:hidden;
+  box-shadow:var(--card-glow);
+}
+.panel-header{
+  padding:20px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.panel-title{
+  font-family:var(--font-display);font-size:15px;font-weight:700;
+  letter-spacing:0.3px;display:flex;align-items:center;gap:10px;
+}
+.panel-title .dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 8px var(--accent);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.panel-body{padding:24px}
+
+/* ── SEARCH ───────────────────────────────────────────────── */
+.search-wrap{position:relative;margin-bottom:18px}
+.search-wrap svg{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  color:var(--text3);pointer-events:none;
+}
+#symptomSearch{
+  width:100%;padding:12px 14px 12px 44px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:12px;color:var(--text);font-family:var(--font-body);font-size:14px;
+  outline:none;transition:border-color .2s,box-shadow .2s;
+}
+#symptomSearch:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,0.1)}
+#symptomSearch::placeholder{color:var(--text3)}
+
+/* ── SYMPTOM GRID ─────────────────────────────────────────── */
+.symptom-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
+  gap:8px;max-height:380px;overflow-y:auto;
+  padding-right:4px;
+}
+.symptom-grid::-webkit-scrollbar{width:4px}
+.symptom-grid::-webkit-scrollbar-track{background:transparent}
+.symptom-grid::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+.symptom-chip{
+  padding:9px 14px;border-radius:10px;
+  border:1px solid var(--border);background:var(--surface2);
+  color:var(--text2);font-size:12px;font-family:var(--font-body);
+  cursor:pointer;text-align:left;transition:all .18s;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  position:relative;
+}
+.symptom-chip:hover{border-color:var(--accent2);color:var(--text);background:var(--surface3)}
+.symptom-chip.selected{
+  border-color:var(--accent);background:rgba(0,212,255,0.12);
+  color:var(--accent);font-weight:500;
+  box-shadow:0 0 12px rgba(0,212,255,0.15);
+}
+.symptom-chip.selected::after{
+  content:'✓';position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  font-size:11px;color:var(--accent);
+}
+
+/* ── SELECTED TAGS ────────────────────────────────────────── */
+.selected-section{margin-top:18px}
+.selected-label{
+  font-family:var(--font-mono);font-size:10px;color:var(--text3);
+  letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.clear-btn{
+  background:none;border:none;color:var(--warn);font-size:11px;
+  cursor:pointer;font-family:var(--font-mono);letter-spacing:1px;
+  padding:2px 6px;border-radius:4px;transition:background .2s;
+}
+.clear-btn:hover{background:rgba(255,107,53,0.1)}
+.selected-tags{display:flex;flex-wrap:wrap;gap:6px;min-height:32px}
+.tag{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 10px;border-radius:8px;
+  background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.25);
+  color:var(--accent);font-size:11px;font-family:var(--font-mono);
+  animation:tagIn .2s ease;
+}
+@keyframes tagIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+.tag-remove{
+  background:none;border:none;color:var(--accent2);cursor:pointer;
+  font-size:14px;line-height:1;padding:0;transition:color .2s;
+}
+.tag-remove:hover{color:var(--warn)}
+.no-tags{color:var(--text3);font-size:12px;font-family:var(--font-mono);font-style:italic;padding:4px 0}
+
+/* ── PREDICT BUTTON ───────────────────────────────────────── */
+#predictBtn{
+  width:100%;margin-top:20px;padding:16px;
+  background:linear-gradient(135deg,var(--accent),var(--accent3));
+  border:none;border-radius:14px;
+  color:#080c14;font-family:var(--font-display);font-size:15px;font-weight:700;
+  cursor:pointer;letter-spacing:0.5px;
+  transition:opacity .2s,transform .15s,box-shadow .2s;
+  box-shadow:0 4px 24px rgba(0,212,255,0.25);
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+#predictBtn:hover{opacity:.92;transform:translateY(-1px);box-shadow:0 8px 32px rgba(0,212,255,0.35)}
+#predictBtn:active{transform:translateY(0)}
+#predictBtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ── RIGHT COLUMN ─────────────────────────────────────────── */
+.right-col{display:flex;flex-direction:column;gap:20px}
+
+/* ── RESULTS PANEL ────────────────────────────────────────── */
+.results-panel{min-height:200px}
+.placeholder{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:48px 24px;text-align:center;gap:12px;
+}
+.placeholder-icon{font-size:40px;opacity:.3}
+.placeholder-text{color:var(--text3);font-size:13px;font-family:var(--font-mono);line-height:1.6}
+
+/* ── RESULT ITEMS ─────────────────────────────────────────── */
+.result-item{
+  padding:16px 0;border-bottom:1px solid var(--border);
+  animation:slideIn .35s ease;
+}
+.result-item:last-child{border-bottom:none;padding-bottom:0}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.result-rank{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:8px;
+}
+.result-disease{
+  font-family:var(--font-display);font-size:14px;font-weight:700;
+  display:flex;align-items:center;gap:8px;
+}
+.rank-badge{
+  width:22px;height:22px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;font-family:var(--font-mono);
+}
+.rank-1 .rank-badge{background:rgba(0,212,255,0.2);color:var(--accent)}
+.rank-2 .rank-badge{background:rgba(0,255,170,0.15);color:var(--accent3)}
+.rank-3 .rank-badge,.rank-4 .rank-badge,.rank-5 .rank-badge{background:var(--surface3);color:var(--text2)}
+.result-conf{
+  font-family:var(--font-mono);font-size:13px;font-weight:400;
+}
+.rank-1 .result-conf{color:var(--accent)}
+.rank-2 .result-conf{color:var(--accent3)}
+.rank-3 .result-conf,.rank-4 .result-conf,.rank-5 .result-conf{color:var(--text2)}
+
+.progress-bar{height:4px;background:var(--surface3);border-radius:2px;overflow:hidden}
+.progress-fill{
+  height:100%;border-radius:2px;
+  transition:width 1s cubic-bezier(.4,0,.2,1);
+  width:0%;
+}
+.rank-1 .progress-fill{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.rank-2 .progress-fill{background:linear-gradient(90deg,#00cc88,var(--accent3))}
+.rank-3 .progress-fill,.rank-4 .progress-fill,.rank-5 .progress-fill{background:var(--surface3);background:linear-gradient(90deg,var(--text3),var(--text2))}
+
+/* ── MODEL VOTES ──────────────────────────────────────────── */
+.model-votes{margin-top:4px}
+.vote-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;border-radius:8px;margin-bottom:4px;
+  background:var(--surface2);font-size:11px;
+  transition:background .2s;
+}
+.vote-item:hover{background:var(--surface3)}
+.vote-model{color:var(--text2);font-family:var(--font-mono)}
+.vote-disease{color:var(--text);font-weight:500;text-align:right;flex:1;padding-left:8px}
+.vote-conf{
+  font-family:var(--font-mono);font-size:10px;
+  padding:2px 7px;border-radius:5px;margin-left:6px;
+  background:var(--surface3);color:var(--text2);
+}
+
+/* ── CHART PANEL ──────────────────────────────────────────── */
+.chart-bars{padding:4px 0}
+.chart-row{margin-bottom:12px}
+.chart-label{
+  font-size:11px;color:var(--text2);margin-bottom:4px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.chart-label span:first-child{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:200px;
+}
+.chart-label span:last-child{color:var(--text3);font-family:var(--font-mono);font-size:10px}
+.chart-bar-track{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.chart-bar-fill{
+  height:100%;border-radius:3px;
+  background:linear-gradient(90deg,var(--accent2),var(--accent));
+  transition:width 1.2s cubic-bezier(.4,0,.2,1);width:0%;
+}
+
+/* ── MODEL ACCURACY PANEL ─────────────────────────────────── */
+.acc-item{
+  display:flex;align-items:center;gap:12px;padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.acc-item:last-child{border-bottom:none}
+.acc-name{font-size:12px;color:var(--text2);width:140px;flex-shrink:0;font-family:var(--font-mono)}
+.acc-bar-wrap{flex:1;height:5px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.acc-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent2),var(--accent3));transition:width 1.4s cubic-bezier(.4,0,.2,1);width:0%}
+.acc-pct{font-family:var(--font-mono);font-size:11px;color:var(--accent);width:42px;text-align:right}
+
+/* ── LOADING SPINNER ──────────────────────────────────────── */
+.spinner{
+  display:inline-block;width:16px;height:16px;
+  border:2px solid rgba(8,12,20,0.3);
+  border-top-color:rgba(8,12,20,0.9);
+  border-radius:50%;animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── DISCLAIMER ───────────────────────────────────────────── */
+.disclaimer{
+  margin-top:4px;padding:12px 16px;
+  background:rgba(255,107,53,0.06);border:1px solid rgba(255,107,53,0.15);
+  border-radius:10px;font-size:11px;color:var(--text3);line-height:1.6;
+  font-family:var(--font-mono);
+}
+.disclaimer strong{color:var(--warn)}
+
+/* ── RESPONSIVE ───────────────────────────────────────────── */
+@media(max-width:1100px){
+  .main-grid{grid-template-columns:1fr}
+  .right-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+}
+@media(max-width:700px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .right-col{grid-template-columns:1fr}
+  .symptom-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="bg-glow2"></div>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🧬</div>
+      <div class="logo-text">Med<span>Sense</span> AI</div>
+    </div>
+    <div class="header-badge">ENSEMBLE · 7 MODELS</div>
+  </header>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Symptoms</div>
+      <div class="stat-value" id="statSymptoms">—</div>
+      <div class="stat-sub">binary features</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Diseases</div>
+      <div class="stat-value" id="statDiseases">—</div>
+      <div class="stat-sub">target classes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Models</div>
+      <div class="stat-value" id="statModels">—</div>
+      <div class="stat-sub">ensemble voting</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Best Accuracy</div>
+      <div class="stat-value" id="statAccuracy">—</div>
+      <div class="stat-sub" id="statBestModel">loading...</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: Symptom Selector -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="dot"></span>
+          Select Symptoms
+        </div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--text3)" id="selectedCount">0 selected</div>
+      </div>
+      <div class="panel-body">
+
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="symptomSearch" placeholder="Search symptoms…" autocomplete="off"/>
+        </div>
+
+        <div class="symptom-grid" id="symptomGrid">
+          <div style="color:var(--text3);font-family:var(--font-mono);font-size:12px;grid-column:1/-1;padding:20px 0;text-align:center">
+            Loading symptoms…
+          </div>
+        </div>
+
+        <!-- Selected Tags -->
+        <div class="selected-section">
+          <div class="selected-label">
+            <span>Selected Symptoms</span>
+            <button class="clear-btn" onclick="clearAll()">CLEAR ALL</button>
+          </div>
+          <div class="selected-tags" id="selectedTags">
+            <span class="no-tags">No symptoms selected yet</span>
+          </div>
+        </div>
+
+        <button id="predictBtn" onclick="predict()" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9.663 17h4.673M12 3v1m6.364 1.636-.707.707M21 12h-1M4 12H3m3.343-5.657-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+          Predict Disease
+        </button>
+
+        <div class="disclaimer" style="margin-top:14px">
+          <strong>⚠ Disclaimer:</strong> This tool is for <strong>educational purposes only</strong>.
+          Results are not a medical diagnosis. Always consult a qualified healthcare professional.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="right-col">
+
+      <!-- Results -->
+      <div class="panel results-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot"></span>
+            Ensemble Prediction
+          </div>
+        </div>
+        <div class="panel-body" id="resultsBody">
+          <div class="placeholder">
+            <div class="placeholder-icon">🔬</div>
+            <div class="placeholder-text">Select symptoms and click<br/><strong style="color:var(--text2)">Predict Disease</strong><br/>to see results</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Individual Model Votes -->
+      <div class="panel" id="votesPanel" style="display:none">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot"></span>
+            Model Votes
+          </div>
+        </div>
+        <div class="panel-body" id="votesBody"></div>
+      </div>
+
+      <!-- Feature Importance -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot"></span>
+            Top Predictive Symptoms
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-bars" id="importanceChart">
+            <div style="color:var(--text3);font-family:var(--font-mono);font-size:12px;text-align:center;padding:20px 0">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model Accuracies -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot"></span>
+            Model Accuracies
+          </div>
+        </div>
+        <div class="panel-body" id="accuracyPanel">
+          <div style="color:var(--text3);font-family:var(--font-mono);font-size:12px;text-align:center;padding:20px 0">Loading…</div>
+        </div>
+      </div>
+
+    </div><!-- /right-col -->
+  </div><!-- /main-grid -->
+</div><!-- /app -->
+
+<script>
+// ── STATE ──────────────────────────────────────────────────
+let allSymptoms   = [];
+let selectedSyms  = new Set();
+
+// ── INIT ───────────────────────────────────────────────────
+async function init(){
+  await Promise.all([
+    loadStatus(),
+    loadSymptoms(),
+    loadImportance(),
+    loadAccuracies(),
+  ]);
+}
+
+async function loadStatus(){
+  const r = await fetch('/api/status');
+  const d = await r.json();
+  document.getElementById('statSymptoms').textContent  = d.symptom_count;
+  document.getElementById('statDiseases').textContent  = d.disease_count;
+  document.getElementById('statModels').textContent    = d.model_count;
+  document.getElementById('statAccuracy').textContent  = d.best_accuracy + '%';
+  document.getElementById('statBestModel').textContent = d.best_model || '—';
+}
+
+async function loadSymptoms(){
+  const r = await fetch('/api/symptoms');
+  const d = await r.json();
+  allSymptoms = d.symptoms;
+  renderSymptoms(allSymptoms);
+}
+
+function renderSymptoms(list){
+  const grid = document.getElementById('symptomGrid');
+  if(!list.length){
+    grid.innerHTML = '<div style="color:var(--text3);font-family:var(--font-mono);font-size:12px;grid-column:1/-1;padding:20px;text-align:center">No results</div>';
+    return;
+  }
+  grid.innerHTML = list.map(s => {
+    const label = s.replace(/_/g,' ');
+    const sel   = selectedSyms.has(s) ? 'selected' : '';
+    return `<button class="symptom-chip ${sel}" onclick="toggleSymptom('${s}')" title="${label}">${label}</button>`;
+  }).join('');
+}
+
+function toggleSymptom(sym){
+  if(selectedSyms.has(sym)) selectedSyms.delete(sym);
+  else selectedSyms.add(sym);
+  renderSymptoms(getCurrentFilteredList());
+  renderTags();
+  updateCount();
+}
+
+function getCurrentFilteredList(){
+  const q = document.getElementById('symptomSearch').value.toLowerCase();
+  return q ? allSymptoms.filter(s => s.replace(/_/g,' ').includes(q)) : allSymptoms;
+}
+
+function renderTags(){
+  const container = document.getElementById('selectedTags');
+  const btn       = document.getElementById('predictBtn');
+  if(!selectedSyms.size){
+    container.innerHTML = '<span class="no-tags">No symptoms selected yet</span>';
+    btn.disabled = true;
+    return;
+  }
+  btn.disabled = false;
+  container.innerHTML = [...selectedSyms].map(s =>
+    `<div class="tag">
+      ${s.replace(/_/g,' ')}
+      <button class="tag-remove" onclick="toggleSymptom('${s}')">×</button>
+    </div>`
+  ).join('');
+}
+
+function updateCount(){
+  document.getElementById('selectedCount').textContent = `${selectedSyms.size} selected`;
+}
+
+function clearAll(){
+  selectedSyms.clear();
+  renderSymptoms(getCurrentFilteredList());
+  renderTags();
+  updateCount();
+}
+
+// ── SEARCH ─────────────────────────────────────────────────
+document.getElementById('symptomSearch').addEventListener('input', function(){
+  const q    = this.value.toLowerCase();
+  const list = q ? allSymptoms.filter(s => s.replace(/_/g,' ').includes(q)) : allSymptoms;
+  renderSymptoms(list);
+});
+
+// ── PREDICT ────────────────────────────────────────────────
+async function predict(){
+  if(!selectedSyms.size) return;
+
+  const btn = document.getElementById('predictBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Analysing…';
+
+  document.getElementById('resultsBody').innerHTML = `
+    <div class="placeholder">
+      <div style="font-size:32px">⏳</div>
+      <div class="placeholder-text">Running ensemble prediction…</div>
+    </div>`;
+
+  try{
+    const resp = await fetch('/api/predict',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({symptoms:[...selectedSyms]})
+    });
+    const data = await resp.json();
+    renderResults(data);
+    renderVotes(data.individual);
+  } catch(e){
+    document.getElementById('resultsBody').innerHTML =
+      `<div class="placeholder"><div class="placeholder-text" style="color:var(--warn)">Error: ${e.message}</div></div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9.663 17h4.673M12 3v1m6.364 1.636-.707.707M21 12h-1M4 12H3m3.343-5.657-.707-.707m2.828 9.9a5 5 0 1 1 7.072 0l-.548.547A3.374 3.374 0 0 0 14 18.469V19a2 2 0 1 1-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg> Predict Disease`;
+}
+
+function renderResults(data){
+  const body = document.getElementById('resultsBody');
+  if(!data.ensemble || !data.ensemble.length){
+    body.innerHTML = '<div class="placeholder"><div class="placeholder-text">No predictions available</div></div>';
+    return;
+  }
+
+  const items = data.ensemble.map((item, i) => `
+    <div class="result-item rank-${i+1}">
+      <div class="result-rank">
+        <div class="result-disease">
+          <div class="rank-badge">${i+1}</div>
+          ${item.disease}
+        </div>
+        <div class="result-conf">${item.confidence}%</div>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" data-width="${item.confidence}" style="width:0%"></div>
+      </div>
+    </div>
+  `).join('');
+
+  body.innerHTML = items;
+
+  // Animate bars
+  requestAnimationFrame(() => {
+    body.querySelectorAll('.progress-fill').forEach(el => {
+      setTimeout(() => { el.style.width = el.dataset.width + '%'; }, 50);
+    });
+  });
+}
+
+function renderVotes(individual){
+  if(!individual) return;
+  const panel = document.getElementById('votesPanel');
+  const body  = document.getElementById('votesBody');
+  panel.style.display = 'block';
+
+  body.innerHTML = '<div class="model-votes">' +
+    Object.entries(individual).map(([name, v]) => `
+      <div class="vote-item">
+        <span class="vote-model">${name}</span>
+        <span class="vote-disease">${v.disease}</span>
+        <span class="vote-conf">${v.confidence}%</span>
+      </div>
+    `).join('') +
+  '</div>';
+}
+
+// ── FEATURE IMPORTANCE ─────────────────────────────────────
+async function loadImportance(){
+  const r = await fetch('/api/feature_importance');
+  const d = await r.json();
+  const chart = document.getElementById('importanceChart');
+  const max   = d.importances[0];
+
+  chart.innerHTML = d.symptoms.map((sym, i) => {
+    const pct = ((d.importances[i] / max) * 100).toFixed(1);
+    return `
+      <div class="chart-row">
+        <div class="chart-label">
+          <span>${sym}</span>
+          <span>${(d.importances[i]*100).toFixed(2)}%</span>
+        </div>
+        <div class="chart-bar-track">
+          <div class="chart-bar-fill" data-width="${pct}" style="width:0%"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Animate
+  requestAnimationFrame(() => {
+    chart.querySelectorAll('.chart-bar-fill').forEach((el, i) => {
+      setTimeout(() => { el.style.width = el.dataset.width + '%'; }, i * 60);
+    });
+  });
+}
+
+// ── MODEL ACCURACIES ───────────────────────────────────────
+async function loadAccuracies(){
+  const r = await fetch('/api/model_accuracies');
+  const d = await r.json();
+  const panel  = document.getElementById('accuracyPanel');
+  const sorted = Object.entries(d).sort((a,b) => b[1]-a[1]);
+  const max    = sorted[0][1];
+
+  panel.innerHTML = sorted.map(([name, acc]) => `
+    <div class="acc-item">
+      <div class="acc-name">${name}</div>
+      <div class="acc-bar-wrap">
+        <div class="acc-bar-fill" data-width="${(acc/max*100).toFixed(1)}" style="width:0%"></div>
+      </div>
+      <div class="acc-pct">${acc}%</div>
+    </div>
+  `).join('');
+
+  requestAnimationFrame(() => {
+    panel.querySelectorAll('.acc-bar-fill').forEach((el, i) => {
+      setTimeout(() => { el.style.width = el.dataset.width + '%'; }, i * 80);
+    });
+  });
+}
+
+// ── START ──────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
